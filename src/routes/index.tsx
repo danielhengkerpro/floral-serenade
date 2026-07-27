@@ -85,6 +85,11 @@ const ORDER = WALL.map((b, i) => ({
   .sort((a, b) => a.d - b.d)
   .map((o) => o.i);
 
+/** Allows CSS custom properties in inline styles. */
+function cssVars(style: Record<string, string | number>): React.CSSProperties {
+  return style as React.CSSProperties;
+}
+
 type Stage = "keypad" | "bloom" | "gift" | "rebloom" | "letter";
 
 /* ------------------------------------------------------------------ *
@@ -105,19 +110,17 @@ function FlowerWall({ shown }: { shown: boolean[] }) {
             width={816}
             height={816}
             className="flower-fade animate-drift absolute max-w-none object-contain"
-            style={
-              {
-                left: `${b.left}%`,
-                top: `${b.top}%`,
-                width: `${b.size}px`,
-                height: `${b.size}px`,
-                zIndex: b.z,
-                opacity: shown[i] ? b.opacity : 0,
-                "--tilt": `${b.tilt}deg`,
-                "--drift-dur": `${b.driftDur}s`,
-                "--drift-delay": `${b.driftDelay}s`,
-              } as React.CSSProperties
-            }
+            style={cssVars({
+              left: `${b.left}%`,
+              top: `${b.top}%`,
+              width: `${b.size}px`,
+              height: `${b.size}px`,
+              zIndex: b.z,
+              opacity: shown[i] ? b.opacity : 0,
+              "--tilt": `${b.tilt}deg`,
+              "--drift-dur": `${b.driftDur}s`,
+              "--drift-delay": `${b.driftDelay}s`,
+            })}
           />
         ))}
       </div>
@@ -240,16 +243,14 @@ function BouquetExperience() {
               width={816}
               height={816}
               className="animate-drift pointer-events-none absolute object-contain opacity-70 blur-[0.3px]"
-              style={
-                {
-                  ...c.style,
-                  width: `${c.size}px`,
-                  height: `${c.size}px`,
-                  ["--tilt"]: `${c.tilt}deg`,
-                  ["--drift-dur"]: `${13 + i * 1.7}s`,
-                  ["--drift-delay"]: `${-i * 2}s`,
-                } as React.CSSProperties
-              }
+              style={cssVars({
+                ...c.style,
+                width: `${c.size}px`,
+                height: `${c.size}px`,
+                "--tilt": `${c.tilt}deg`,
+                "--drift-dur": `${13 + i * 1.7}s`,
+                "--drift-delay": `${-i * 2}s`,
+              })}
 
             />
           ))}
