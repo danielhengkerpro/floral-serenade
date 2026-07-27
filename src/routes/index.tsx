@@ -86,8 +86,12 @@ const ORDER = WALL.map((b, i) => ({
   .map((o) => o.i);
 
 /** Allows CSS custom properties in inline styles. */
-function cssVars(style: Record<string, string | number>): React.CSSProperties {
-  return style as React.CSSProperties;
+function cssVars(
+  style: Record<string, string | number | undefined>,
+): React.CSSProperties {
+  return Object.fromEntries(
+    Object.entries(style).filter(([, value]) => value !== undefined),
+  ) as React.CSSProperties;
 }
 
 type Stage = "keypad" | "bloom" | "gift" | "rebloom" | "letter";
