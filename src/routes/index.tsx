@@ -1,103 +1,135 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import roseP from "@/assets/flower-rose-purple.png";
+import roseBlush from "@/assets/flower-rose-purple.png";
 import peony from "@/assets/flower-peony.png";
 import hydrangea from "@/assets/flower-hydrangea.png";
 import lily from "@/assets/flower-lily.png";
 import dahlia from "@/assets/flower-dahlia.png";
 import chrysanthemum from "@/assets/flower-chrysanthemum.png";
 import iris from "@/assets/flower-iris.png";
-import roseB from "@/assets/flower-rose-blue.png";
+import roseBlue from "@/assets/flower-rose-blue.png";
+import foliage from "@/assets/foliage.png";
 import giftBox from "@/assets/gift-box.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "A Bouquet for Jon — From Zoey" },
+      { title: "A Bouquet for Jon — from Zoey" },
       {
         name: "description",
         content:
-          "Enter the secret code to unlock a watercolor flower bouquet, a wrapped gift and a hidden message.",
+          "Type the little word to unlock a watercolour bouquet, a wrapped gift and a message written just for you.",
       },
-      { property: "og:title", content: "A Bouquet for Jon — From Zoey" },
+      { property: "og:title", content: "A Bouquet for Jon — from Zoey" },
       {
         property: "og:description",
-        content: "A romantic interactive flower bouquet animation. Enter the code to open your gift.",
+        content: "A soft, romantic watercolour bouquet that blooms when you enter the secret word.",
       },
     ],
   }),
   component: BouquetExperience,
 });
 
-const FLOWERS = [roseP, peony, hydrangea, lily, dahlia, chrysanthemum, iris, roseB];
-const CODE = "143";
-const COLS = 8;
-const ROWS = 6;
-const TOTAL = COLS * ROWS;
+/* ------------------------------------------------------------------ *
+ * Bouquet composition
+ * ------------------------------------------------------------------ */
 
-/** Deterministic pseudo-random so SSR and client markup match exactly. */
+const BLOOMS = [peony, roseBlush, hydrangea, dahlia, lily, chrysanthemum, iris, roseBlue];
+const CODE = "143";
+const COLS = 7;
+const ROWS = 5;
+const TOTAL = COLS * ROWS;
+const FOLIAGE_EVERY = 5; // sprinkle greenery through the wall
+
+/** Deterministic pseudo-random keeps SSR and client markup identical. */
 function rand(seed: number) {
   const x = Math.sin(seed * 12.9898) * 43758.5453;
   return x - Math.floor(x);
 }
 
-type Petal = {
+type Bloom = {
   src: string;
   left: number;
   top: number;
-  rotate: number;
+  tilt: number;
   size: number;
   z: number;
+  opacity: number;
+  driftDur: number;
+  driftDelay: number;
 };
 
-/** One dense wall of huge, overlapping flowers. Position is fixed; only opacity animates. */
-const PETALS: Petal[] = Array.from({ length: TOTAL }, (_, i) => {
+const WALL: Bloom[] = Array.from({ length: TOTAL }, (_, i) => {
   const col = i % COLS;
   const row = Math.floor(i / COLS);
+  const isLeaf = i % FOLIAGE_EVERY === 3;
   return {
-    src: FLOWERS[i % FLOWERS.length],
-    // ~12% horizontal / ~15% vertical spacing with a -10% offset and random jitter
-    left: col * 12 - 10 + (rand(i + 1) - 0.5) * 8,
-    top: row * 15 - 10 + (rand(i + 91) - 0.5) * 9,
-    rotate: (rand(i + 313) - 0.5) * 30, // -15deg .. +15deg
-    size: 440 + rand(i + 777) * 140,
+    src: isLeaf ? foliage : BLOOMS[i % BLOOMS.length],
+    left: col * 15.5 - 12 + (rand(i + 1) - 0.5) * 9,
+    top: row * 21 - 14 + (rand(i + 91) - 0.5) * 11,
+    tilt: (rand(i + 313) - 0.5) * 26,
+    size: (isLeaf ? 340 : 420) + rand(i + 777) * 190,
     z: Math.floor(rand(i + 55) * 10),
+    opacity: isLeaf ? 0.5 : 0.72 + rand(i + 411) * 0.28,
+    driftDur: 12 + rand(i + 900) * 10,
+    driftDelay: -rand(i + 1200) * 12,
   };
 });
 
-/** Shuffled reveal order so flowers appear from all directions at once. */
-const ORDER = PETALS.map((_, i) => i).sort((a, b) => rand(a + 5) - rand(b + 5));
+/** Reveal order: centre-outward so the bouquet opens like a bloom. */
+const ORDER = WALL.map((b, i) => ({
+  i,
+  d: Math.hypot(b.left + b.size / 40 - 44, b.top + b.size / 40 - 44) + rand(i) * 22,
+}))
+  .sort((a, b) => a.d - b.d)
+  .map((o) => o.i);
 
-type Stage = "keypad" | "bloom" | "gift" | "rebloom" | "card";
+type Stage = "keypad" | "bloom" | "gift" | "rebloom" | "letter";
+
+/* ------------------------------------------------------------------ *
+ * Flower wall — position never changes, only opacity
+ * ------------------------------------------------------------------ */
 
 function FlowerWall({ shown }: { shown: boolean[] }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {PETALS.map((p, i) => (
-        <img
-          key={i}
-          src={p.src}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          width={768}
-          height={768}
-          className="flower-fade absolute max-w-none object-contain"
-          style={{
-            left: `${p.left}%`,
-            top: `${p.top}%`,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
-            transform: `rotate(${p.rotate}deg)`,
-            zIndex: p.z,
-            opacity: shown[i] ? 1 : 0,
-          }}
-        />
-      ))}
+      <div className="animate-breathe absolute inset-0">
+        {WALL.map((b, i) => (
+          <img
+            key={i}
+            src={b.src}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            width={816}
+            height={816}
+            className="flower-fade animate-drift absolute max-w-none object-contain"
+            style={
+              {
+                left: `${b.left}%`,
+                top: `${b.top}%`,
+                width: `${b.size}px`,
+                height: `${b.size}px`,
+                zIndex: b.z,
+                opacity: shown[i] ? b.opacity : 0,
+                "--tilt": `${b.tilt}deg`,
+                "--drift-dur": `${b.driftDur}s`,
+                "--drift-delay": `${b.driftDelay}s`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+      {/* Warm paper veil softens the wall and keeps text legible */}
+      <div className="bg-veil absolute inset-0" />
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ *
+ * Experience
+ * ------------------------------------------------------------------ */
 
 function BouquetExperience() {
   const [stage, setStage] = useState<Stage>("keypad");
@@ -115,7 +147,7 @@ function BouquetExperience() {
     timers.current.push(setTimeout(fn, ms));
   }, []);
 
-  /** Staggered fade of the whole wall, one flower at a time. */
+  /** Staggered opacity fade across the whole wall. */
   const fadeWall = useCallback(
     (visible: boolean, stagger: number, onDone?: () => void) => {
       ORDER.forEach((idx, n) => {
@@ -127,7 +159,7 @@ function BouquetExperience() {
           });
         }, n * stagger);
       });
-      if (onDone) later(onDone, ORDER.length * stagger + 900);
+      if (onDone) later(onDone, ORDER.length * stagger + 1700);
     },
     [later],
   );
@@ -135,16 +167,18 @@ function BouquetExperience() {
   const runSequence = useCallback(() => {
     clearTimers();
     setStage("bloom");
-    // Stage 2 — flowers fade in (40ms stagger)
-    fadeWall(true, 40, () => {
-      // Stage 3 — everything fades out, gift box alone
-      setStage("gift");
-      fadeWall(false, 18);
+    // Act I — the bouquet opens
+    fadeWall(true, 70, () => {
       later(() => {
-        // Stage 4 — flowers return, gift fades away behind them
-        setStage("rebloom");
-        fadeWall(true, 50, () => setStage("card"));
-      }, ORDER.length * 18 + 800 + 3000);
+        // Act II — it parts to reveal the gift
+        setStage("gift");
+        fadeWall(false, 45);
+        later(() => {
+          // Act III — the bouquet closes back around the gift
+          setStage("rebloom");
+          fadeWall(true, 70, () => setStage("letter"));
+        }, ORDER.length * 45 + 1600 + 2600);
+      }, 1200);
     });
   }, [clearTimers, fadeWall, later]);
 
@@ -157,15 +191,15 @@ function BouquetExperience() {
       setEntered((v) => v.slice(0, -1));
       return;
     }
-    if (entered.length >= 3) return;
+    if (entered.length >= CODE.length) return;
     const next = entered + key;
     setEntered(next);
-    if (next.length === 3) {
+    if (next.length === CODE.length) {
       if (next === CODE) {
-        setTimeout(runSequence, 350);
+        setTimeout(runSequence, 450);
       } else {
         setError(true);
-        setTimeout(() => setEntered(""), 700);
+        setTimeout(() => setEntered(""), 800);
       }
     }
   };
@@ -178,74 +212,82 @@ function BouquetExperience() {
     setStage("keypad");
   };
 
-  const decorative = useMemo(
-    (): Array<{ src: string; rot: number; top?: string; left?: string; right?: string; bottom?: string }> => [
-      { src: roseP, top: "-3%", left: "-4%", rot: -12 },
-      { src: iris, top: "-6%", right: "-4%", rot: 14 },
-      { src: peony, bottom: "-6%", left: "-5%", rot: 8 },
-      { src: roseB, bottom: "-4%", right: "-5%", rot: -10 },
-      { src: hydrangea, top: "38%", left: "-7%", rot: 6 },
-      { src: dahlia, top: "34%", right: "-7%", rot: -6 },
-    ],
-    [],
-  );
+  const corners = [
+    { src: peony, style: { top: "-7%", left: "-9%" }, tilt: -12, size: 230 },
+    { src: iris, style: { top: "-9%", right: "-10%" }, tilt: 14, size: 210 },
+    { src: roseBlush, style: { bottom: "-8%", left: "-8%" }, tilt: 9, size: 240 },
+    { src: dahlia, style: { bottom: "-10%", right: "-9%" }, tilt: -8, size: 250 },
+    { src: foliage, style: { top: "30%", left: "-14%" }, tilt: 6, size: 260 },
+    { src: foliage, style: { top: "26%", right: "-14%" }, tilt: -18, size: 250 },
+  ];
+
+  const giftVisible = stage === "gift" || stage === "rebloom";
 
   return (
-    <main className="bg-sky-gradient relative h-screen w-screen overflow-hidden">
-      <h1 className="sr-only">An interactive flower bouquet gift for Jon, from Zoey</h1>
+    <main className="bg-paper-gradient relative h-[100dvh] w-screen overflow-hidden">
+      <h1 className="sr-only">An interactive watercolour bouquet for Jon, from Zoey</h1>
 
-      {/* STAGE 1 — keypad */}
+      {/* ---------- Act 0 — the little word ---------- */}
       {stage === "keypad" && (
-        <section className="animate-soft-pop relative z-30 flex h-full w-full items-center justify-center px-6">
-          {decorative.map((d, i) => (
+        <section className="relative z-30 flex h-full w-full items-center justify-center px-6">
+          {corners.map((c, i) => (
             <img
               key={i}
-              src={d.src}
+              src={c.src}
               alt=""
               aria-hidden="true"
               loading="lazy"
-              width={768}
-              height={768}
-              className="pointer-events-none absolute h-[150px] w-[150px] object-contain opacity-80"
-              style={{
-                top: d.top,
-                left: d.left,
-                right: d.right,
-                bottom: d.bottom,
-                transform: `rotate(${d.rot}deg)`,
-              }}
+              width={816}
+              height={816}
+              className="animate-drift pointer-events-none absolute object-contain opacity-70 blur-[0.3px]"
+              style={
+                {
+                  ...c.style,
+                  width: `${c.size}px`,
+                  height: `${c.size}px`,
+                  "--tilt": `${c.tilt}deg`,
+                  "--drift-dur": `${13 + i * 1.7}s`,
+                  "--drift-delay": `${-i * 2}s`,
+                } as React.CSSProperties
+              }
             />
           ))}
 
-          <div className="relative z-10 flex w-full max-w-xs flex-col items-center">
-            <p className="text-ink-soft text-sm tracking-[0.35em] uppercase">From: Zoey</p>
-            <p className="text-ink mt-1 font-serif text-4xl">For: Jon</p>
-            <p className="text-ink-soft mt-2 text-sm italic">a little word</p>
+          <div className="animate-rise relative z-10 flex w-full max-w-[19rem] flex-col items-center">
+            <p className="text-ink-soft font-body text-[0.65rem] tracking-[0.42em] uppercase">
+              From Zoey
+            </p>
+            <p className="text-ink font-display mt-3 text-5xl leading-none font-light tracking-wide">
+              For Jon
+            </p>
+            <div className="bg-hairline my-5 h-px w-14" />
+            <p className="text-ink-soft font-display text-lg italic">a little word</p>
 
-            <div className="mt-7 flex gap-3">
+            <div className="mt-7 flex gap-4" aria-hidden="true">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
-                  className={`h-11 w-11 rounded-xl border transition-colors duration-200 ${
+                  className={`h-2.5 w-2.5 rounded-full transition-all duration-500 ${
                     error
-                      ? "border-burgundy bg-burgundy/15"
+                      ? "bg-rose-ink scale-110"
                       : entered.length > i
-                        ? "border-ink bg-ink"
-                        : "border-keypad-border bg-keypad-surface"
+                        ? "bg-blush-deep scale-125"
+                        : "bg-hairline"
                   }`}
                 />
               ))}
             </div>
 
             <p
-              className={`text-burgundy mt-3 h-5 text-xs transition-opacity ${
+              aria-live="polite"
+              className={`text-rose-ink font-display mt-4 h-5 text-sm italic transition-opacity duration-500 ${
                 error ? "opacity-100" : "opacity-0"
               }`}
             >
-              that's not the little word
+              not quite the word…
             </p>
 
-            <div className="mt-2 grid w-full grid-cols-3 gap-3">
+            <div className="mt-3 grid w-full grid-cols-3 gap-x-4 gap-y-3">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) =>
                 k === "" ? (
                   <span key={i} />
@@ -255,9 +297,9 @@ function BouquetExperience() {
                     type="button"
                     onClick={() => press(k)}
                     aria-label={k === "del" ? "Delete" : k}
-                    className="bg-keypad-surface border-keypad-border text-ink shadow-soft hover:bg-sky-1 h-14 rounded-2xl border text-xl font-medium transition-colors active:scale-95"
+                    className="group border-hairline/70 bg-paper/60 text-ink font-display hover:border-blush-deep/60 hover:bg-paper focus-visible:ring-blush-deep/50 h-14 rounded-full border text-xl font-light backdrop-blur-sm transition-all duration-500 hover:shadow-soft focus-visible:ring-2 focus-visible:outline-none active:scale-[0.96]"
                   >
-                    {k === "del" ? "⌫" : k}
+                    {k === "del" ? "←" : k}
                   </button>
                 ),
               )}
@@ -266,42 +308,52 @@ function BouquetExperience() {
         </section>
       )}
 
-      {/* STAGE 3 — gift box (under the flower wall so returning flowers cover it) */}
-      {(stage === "gift" || stage === "rebloom") && (
+      {/* ---------- Act II — the gift, sitting beneath the blooms ---------- */}
+      {giftVisible && (
         <div className="absolute inset-0 z-10 flex items-center justify-center">
-          <div className="animate-soft-pop relative flex flex-col items-center">
+          <div className="animate-veil relative flex flex-col items-center">
+            <div className="bg-blush/70 animate-glow absolute top-1/2 h-64 w-64 -translate-y-1/2 rounded-full blur-3xl" />
             <img
               src={giftBox}
-              alt="A cream gift box with a burgundy ribbon, labelled for Jon"
-              width={768}
-              height={768}
-              className="h-[280px] w-[280px] object-contain drop-shadow-2xl"
+              alt="A cream watercolour gift box tied with a dusty rose ribbon"
+              width={816}
+              height={816}
+              className="relative h-[clamp(200px,42vw,300px)] w-[clamp(200px,42vw,300px)] object-contain"
             />
-            <div className="bg-sky-3/70 -mt-4 h-8 w-52 rounded-[50%] blur-xl" />
-            <p className="text-ink mt-1 font-serif text-2xl">For Jon</p>
+            <p className="text-ink font-display relative mt-1 text-2xl font-light tracking-wide italic">
+              for Jon
+            </p>
           </div>
         </div>
       )}
 
-      {/* STAGES 2/4/5 — the flower wall */}
+      {/* ---------- The bouquet ---------- */}
       {stage !== "keypad" && <FlowerWall shown={shown} />}
 
-      {/* STAGE 5 — message card */}
-      {stage === "card" && (
-        <div className="absolute inset-0 z-30 flex items-end justify-center p-6 sm:items-center">
-          <div className="animate-card-rise bg-card-green shadow-lift w-full max-w-md rounded-[25px] p-8 text-center">
-            <h2 className="text-primary-foreground font-serif text-2xl">🌸 Your Bouquet 🌸</h2>
-            <p className="text-primary-foreground/90 mt-4 leading-relaxed">
-              A special message for you, Jon. From Zoey with love.
+      {/* ---------- Act III — the letter ---------- */}
+      {stage === "letter" && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center p-6">
+          <article className="animate-card-rise bg-paper/85 shadow-lift ring-hairline/60 w-full max-w-md rounded-[2rem] px-9 py-11 text-center ring-1 backdrop-blur-md">
+            <p className="text-blush-deep font-body text-[0.6rem] tracking-[0.4em] uppercase">
+              Your bouquet
             </p>
+            <div className="bg-hairline mx-auto my-5 h-px w-12" />
+            <h2 className="text-ink font-display text-3xl leading-snug font-light">
+              Every flower here was picked for you.
+            </h2>
+            <p className="text-ink-soft font-body mt-5 text-[0.95rem] leading-relaxed">
+              A special message for you, Jon. Some words are easier to say in petals — so consider
+              this a whole garden of them.
+            </p>
+            <p className="text-ink font-display mt-6 text-xl italic">from Zoey, with love</p>
             <button
               type="button"
               onClick={reset}
-              className="bg-keypad-surface text-card-green-deep shadow-soft mt-7 rounded-full px-7 py-3 text-sm font-semibold transition-transform active:scale-95"
+              className="border-blush-deep/50 text-rose-ink hover:bg-blush/50 focus-visible:ring-blush-deep/50 mt-8 rounded-full border px-8 py-3 font-body text-[0.7rem] tracking-[0.28em] uppercase transition-all duration-500 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
             >
-              Start Over
+              Again
             </button>
-          </div>
+          </article>
         </div>
       )}
     </main>
