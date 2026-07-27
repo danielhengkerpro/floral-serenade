@@ -132,6 +132,82 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/* ---- Bouquet gift experience tokens ---- */
+:root {
+  --sky-1: oklch(0.9 0.028 240);
+  --sky-2: oklch(0.955 0.014 225);
+  --sky-3: oklch(0.86 0.045 235);
+  --ink: oklch(0.42 0.045 250);
+  --ink-soft: oklch(0.58 0.035 250);
+  --keypad-surface: oklch(0.98 0.012 90);
+  --keypad-border: oklch(0.88 0.02 240);
+  --burgundy: oklch(0.42 0.11 25);
+  --card-green: oklch(0.42 0.06 165);
+  --card-green-deep: oklch(0.33 0.055 165);
+  --gradient-sky: linear-gradient(160deg, var(--sky-1), var(--sky-2) 45%, var(--sky-3));
+  --shadow-soft: 0 18px 45px -18px oklch(0.45 0.06 250 / 0.45);
+  --shadow-lift: 0 30px 70px -25px oklch(0.35 0.08 250 / 0.55);
+}
+
+@theme inline {
+  --color-sky-1: var(--sky-1);
+  --color-sky-3: var(--sky-3);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-keypad-surface: var(--keypad-surface);
+  --color-keypad-border: var(--keypad-border);
+  --color-burgundy: var(--burgundy);
+  --color-card-green: var(--card-green);
+  --color-card-green-deep: var(--card-green-deep);
+}
+
+@utility bg-sky-gradient {
+  background-image: var(--gradient-sky);
+}
+
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
+}
+
+@utility shadow-lift {
+  box-shadow: var(--shadow-lift);
+}
+
+/* Fade-only flower transition: opacity, never transform */
+@utility flower-fade {
+  transition: opacity 0.8s ease-out;
+  will-change: opacity;
+}
+
+@keyframes card-rise {
+  0% {
+    transform: translateY(120%);
+  }
+  70% {
+    transform: translateY(-3%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@utility animate-card-rise {
+  animation: card-rise 0.85s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+}
+
+@keyframes soft-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility animate-soft-pop {
+  animation: soft-pop 0.7s ease-out both;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -142,3 +218,4 @@
     color: var(--color-foreground);
   }
 }
+
