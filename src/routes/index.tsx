@@ -245,11 +245,12 @@ function BouquetExperience() {
                   ...c.style,
                   width: `${c.size}px`,
                   height: `${c.size}px`,
-                  "--tilt": `${c.tilt}deg`,
-                  "--drift-dur": `${13 + i * 1.7}s`,
-                  "--drift-delay": `${-i * 2}s`,
+                  ["--tilt"]: `${c.tilt}deg`,
+                  ["--drift-dur"]: `${13 + i * 1.7}s`,
+                  ["--drift-delay"]: `${-i * 2}s`,
                 } as React.CSSProperties
               }
+
             />
           ))}
 
