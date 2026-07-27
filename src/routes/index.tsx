@@ -179,7 +179,7 @@ function BouquetExperience() {
   };
 
   const decorative = useMemo(
-    () => [
+    (): Array<{ src: string; rot: number; top?: string; left?: string; right?: string; bottom?: string }> => [
       { src: roseP, top: "-3%", left: "-4%", rot: -12 },
       { src: iris, top: "-6%", right: "-4%", rot: 14 },
       { src: peony, bottom: "-6%", left: "-5%", rot: 8 },
