@@ -144,7 +144,7 @@ function BouquetExperience() {
         // Stage 4 — flowers return, gift fades away behind them
         setStage("rebloom");
         fadeWall(true, 50, () => setStage("card"));
-      }, 3000);
+      }, ORDER.length * 18 + 800 + 3000);
     });
   }, [clearTimers, fadeWall, later]);
 
