@@ -9,11 +9,13 @@ import dahlia from "@/assets/flower-dahlia.png";
 import chrysanthemum from "@/assets/flower-chrysanthemum.png";
 import iris from "@/assets/flower-iris.png";
 import roseBlue from "@/assets/flower-rose-blue.png";
-import foliage from "@/assets/foliage.png";
 import giftBox from "@/assets/gift-box.png";
 import photo1 from "@/assets/photo-1.jpg";
 import photo2 from "@/assets/photo-2.jpg";
 import photo3 from "@/assets/photo-3.jpg";
+import photo4 from "@/assets/photo-4.jpg";
+import photo5 from "@/assets/photo-5.jpg";
+import photo6 from "@/assets/photo-6.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,13 +24,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Enter the little word and watch a watercolour flower gate open, a gift unwrap into a rain of petals, and a love letter bloom.",
+          "Enter the little word and watch a watercolour flower gate slide open, a gift unwrap into a rain of petals, and a love letter bloom.",
       },
       { property: "og:title", content: "A Bouquet for Jon — from Zoey" },
       {
         property: "og:description",
         content:
-          "A romantic watercolour experience: a flower gate, a gift box, a petal rain and a little gallery of us.",
+          "A romantic watercolour experience: a sliding flower gate, a gift box, a petal rain and a gallery of us.",
       },
     ],
   }),
@@ -57,7 +59,7 @@ function cssVars(style: Record<string, string | number | undefined>): React.CSSP
 type Stage = "keypad" | "gate" | "part" | "burst" | "fall" | "gallery";
 
 /* ------------------------------------------------------------------ *
- * The flower gate — two halves that meet in the middle
+ * The flower gate — two dense halves sliding in from far off-screen
  * ------------------------------------------------------------------ */
 
 type GateBloom = {
@@ -72,20 +74,22 @@ type GateBloom = {
   driftDelay: number;
 };
 
+const GATE_COLS = 4;
+const GATE_ROWS = 9;
+
 function buildGate(side: 0 | 1): GateBloom[] {
-  return Array.from({ length: 22 }, (_, i) => {
+  return Array.from({ length: GATE_COLS * GATE_ROWS }, (_, i) => {
     const s = i + side * 500;
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const isLeaf = i % 5 === 2;
+    const col = i % GATE_COLS;
+    const row = Math.floor(i / GATE_COLS);
     return {
-      src: isLeaf ? foliage : BLOOMS[(i + side * 3) % BLOOMS.length],
-      left: col * 34 - 8 + (rand(s + 1) - 0.5) * 22,
-      top: row * 14.5 - 10 + (rand(s + 61) - 0.5) * 12,
-      size: (isLeaf ? 260 : 330) + rand(s + 131) * 170,
-      tilt: (rand(s + 211) - 0.5) * 30,
+      src: BLOOMS[(i * 3 + side * 5) % BLOOMS.length],
+      left: (col * 100) / GATE_COLS - 12 + (rand(s + 1) - 0.5) * 18,
+      top: (row * 100) / GATE_ROWS - 10 + (rand(s + 61) - 0.5) * 9,
+      size: 300 + rand(s + 131) * 190,
+      tilt: (rand(s + 211) - 0.5) * 34,
       z: Math.floor(rand(s + 311) * 10),
-      opacity: isLeaf ? 0.55 : 0.78 + rand(s + 411) * 0.22,
+      opacity: 0.84 + rand(s + 411) * 0.16,
       driftDur: 12 + rand(s + 511) * 9,
       driftDelay: -rand(s + 611) * 12,
     };
@@ -97,13 +101,13 @@ const GATE_RIGHT = buildGate(1);
 
 function GatePanel({ side, closed }: { side: "left" | "right"; closed: boolean }) {
   const blooms = side === "left" ? GATE_LEFT : GATE_RIGHT;
-  const open = side === "left" ? "translateX(-104%)" : "translateX(104%)";
+  const away = side === "left" ? "translateX(-102%)" : "translateX(102%)";
   return (
     <div
-      className={`gate-panel pointer-events-none absolute top-0 bottom-0 w-[62%] ${
+      className={`gate-panel pointer-events-none absolute top-0 bottom-0 w-[51%] ${
         side === "left" ? "left-0" : "right-0"
       }`}
-      style={{ transform: closed ? "translateX(0)" : open }}
+      style={{ transform: closed ? "translateX(0)" : away }}
       aria-hidden="true"
     >
       <div className="animate-breathe absolute inset-0">
@@ -141,8 +145,8 @@ function GatePanel({ side, closed }: { side: "left" | "right"; closed: boolean }
 type Petal = {
   src: string;
   size: number;
-  tx: number; // vw offset from centre
-  ty: number; // vh offset from centre
+  tx: number;
+  ty: number;
   sc: number;
   rot: number;
   sway: number;
@@ -151,36 +155,32 @@ type Petal = {
   fallDelay: number;
 };
 
-const PETAL_COUNT = 74;
+const PETAL_COUNT = 96;
 
 const PETALS: Petal[] = (() => {
-  const list = Array.from({ length: PETAL_COUNT }, (_, i) => {
-    const isLeaf = i % 6 === 4;
-    return {
-      src: isLeaf ? foliage : BLOOMS[i % BLOOMS.length],
-      size: (isLeaf ? 90 : 110) + rand(i + 7) * 130,
-      tx: (rand(i + 21) - 0.5) * 116,
-      // spread over the upper 2/3 of the screen, denser toward the top
-      ty: -62 + rand(i + 41) * 96,
-      sc: 0.6 + rand(i + 71) * 0.75,
-      rot: (rand(i + 91) - 0.5) * 200,
-      sway: (rand(i + 111) - 0.5) * 160,
-      spin: 60 + rand(i + 131) * 320,
-      throwDelay: rand(i + 151) * 0.5,
-      fallDelay: 0,
-    };
-  });
+  const list = Array.from({ length: PETAL_COUNT }, (_, i) => ({
+    src: BLOOMS[i % BLOOMS.length],
+    size: 105 + rand(i + 7) * 140,
+    tx: (rand(i + 21) - 0.5) * 130,
+    ty: -68 + rand(i + 41) * 104,
+    sc: 0.6 + rand(i + 71) * 0.8,
+    rot: (rand(i + 91) - 0.5) * 200,
+    sway: (rand(i + 111) - 0.5) * 170,
+    spin: 60 + rand(i + 131) * 320,
+    throwDelay: rand(i + 151) * 0.5,
+    fallDelay: 0,
+  }));
   // Topmost petals begin their descent first.
   [...list]
     .map((p, i) => ({ i, ty: p.ty }))
     .sort((a, b) => a.ty - b.ty)
     .forEach((entry, rank) => {
-      list[entry.i].fallDelay = rank * 0.032 + rand(entry.i + 171) * 0.12;
+      list[entry.i].fallDelay = rank * 0.026 + rand(entry.i + 171) * 0.12;
     });
   return list;
 })();
 
-const FALL_TOTAL_MS = (PETAL_COUNT * 0.032 + 0.12 + 2.9) * 1000;
+const FALL_TOTAL_MS = (PETAL_COUNT * 0.026 + 0.12 + 2.9) * 1000;
 
 function PetalRain({ falling }: { falling: boolean }) {
   return (
@@ -219,20 +219,63 @@ function PetalRain({ falling }: { falling: boolean }) {
 }
 
 /* ------------------------------------------------------------------ *
- * Experience
+ * Gallery data
  * ------------------------------------------------------------------ */
 
 const GALLERY = [
-  { src: photo1, alt: "Watercolour of two people walking hand in hand through falling petals", caption: "every ordinary walk" },
-  { src: photo2, alt: "Watercolour of two teacups beside a jug of peonies at golden hour", caption: "every quiet morning" },
-  { src: photo3, alt: "Watercolour of two people watching a starry sky over a field of wildflowers", caption: "every late night sky" },
+  {
+    src: photo1,
+    alt: "Watercolour of two people walking hand in hand through falling petals",
+    caption: "every ordinary walk",
+    note: "You make the long way home the best part of the day.",
+  },
+  {
+    src: photo2,
+    alt: "Watercolour of two teacups beside a jug of peonies at golden hour",
+    caption: "every quiet morning",
+    note: "Two cups, no rush, your voice still half asleep.",
+  },
+  {
+    src: photo3,
+    alt: "Watercolour of two people watching a starry sky over a field of wildflowers",
+    caption: "every late night sky",
+    note: "We keep finding stars in the most ordinary places.",
+  },
+  {
+    src: photo4,
+    alt: "Watercolour of a couple sharing an umbrella in soft rain",
+    caption: "every sudden rain",
+    note: "Even the storms feel gentle when you're under the same umbrella.",
+  },
+  {
+    src: photo5,
+    alt: "Watercolour of two hands intertwined with tiny wildflowers",
+    caption: "every held hand",
+    note: "Little flowers grow wherever your fingers meet mine.",
+  },
+  {
+    src: photo6,
+    alt: "Watercolour of a couple dancing slowly in a sunlit room with peonies",
+    caption: "every slow dance",
+    note: "No music needed — just the kitchen light and you.",
+  },
 ];
+
+/* ------------------------------------------------------------------ *
+ * Experience
+ * ------------------------------------------------------------------ */
+
+type Sprinkle = { id: number; x: number; y: number; src: string; dx: number; rot: number };
 
 function BouquetExperience() {
   const [stage, setStage] = useState<Stage>("keypad");
+  const [gateClosed, setGateClosed] = useState(false);
   const [entered, setEntered] = useState("");
   const [error, setError] = useState(false);
   const [giftOpening, setGiftOpening] = useState(false);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [sprinkles, setSprinkles] = useState<Sprinkle[]>([]);
+  const sprinkleId = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const clearTimers = useCallback(() => {
@@ -246,21 +289,38 @@ function BouquetExperience() {
 
   const runSequence = useCallback(() => {
     clearTimers();
-    // Act I — the gate closes in from both sides
+    // Act I — the gate slides in from far left and far right
     setStage("gate");
-    // Act II — it parts again, revealing the gift
-    later(() => setStage("part"), 3000);
+    setGateClosed(false);
+    later(() => setGateClosed(true), 60);
+    // Act II — it slides back out, revealing the gift
+    later(() => {
+      setStage("part");
+      setGateClosed(false);
+    }, 3200);
     // Act III — the gift opens
-    later(() => setGiftOpening(true), 5400);
+    later(() => setGiftOpening(true), 5600);
     // Act IV — petals are thrown up…
-    later(() => setStage("burst"), 5900);
+    later(() => setStage("burst"), 6100);
     // …then rain down, topmost first
-    later(() => setStage("fall"), 7600);
+    later(() => setStage("fall"), 7800);
     // Act V — the gallery
-    later(() => setStage("gallery"), 7600 + FALL_TOTAL_MS * 0.62);
+    later(() => setStage("gallery"), 7800 + FALL_TOTAL_MS * 0.6);
   }, [clearTimers, later]);
 
   useEffect(() => clearTimers, [clearTimers]);
+
+  useEffect(() => {
+    if (lightbox === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "ArrowRight") setLightbox((v) => ((v ?? 0) + 1) % GALLERY.length);
+      if (e.key === "ArrowLeft")
+        setLightbox((v) => ((v ?? 0) - 1 + GALLERY.length) % GALLERY.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox]);
 
   const press = (key: string) => {
     if (stage !== "keypad") return;
@@ -287,7 +347,30 @@ function BouquetExperience() {
     setEntered("");
     setError(false);
     setGiftOpening(false);
+    setGateClosed(false);
+    setLightbox(null);
+    setSprinkles([]);
     setStage("keypad");
+  };
+
+  /** Tap anywhere in the gallery to release a few petals. */
+  const dropPetals = (e: React.MouseEvent) => {
+    const x = e.clientX;
+    const y = e.clientY;
+    const made = Array.from({ length: 5 }, (_, k) => {
+      const id = ++sprinkleId.current;
+      return {
+        id,
+        x,
+        y,
+        src: BLOOMS[(id + k) % BLOOMS.length],
+        dx: (rand(id * 3 + k) - 0.5) * 220,
+        rot: (rand(id * 7 + k) - 0.5) * 300,
+      };
+    });
+    setSprinkles((s) => [...s, ...made]);
+    const ids = made.map((m) => m.id);
+    later(() => setSprinkles((s) => s.filter((p) => !ids.includes(p.id))), 3200);
   };
 
   const corners = [
@@ -295,8 +378,8 @@ function BouquetExperience() {
     { src: iris, style: { top: "-9%", right: "-10%" }, tilt: 14, size: 210 },
     { src: roseBlush, style: { bottom: "-8%", left: "-8%" }, tilt: 9, size: 240 },
     { src: dahlia, style: { bottom: "-10%", right: "-9%" }, tilt: -8, size: 250 },
-    { src: foliage, style: { top: "30%", left: "-14%" }, tilt: 6, size: 260 },
-    { src: foliage, style: { top: "26%", right: "-14%" }, tilt: -18, size: 250 },
+    { src: hydrangea, style: { top: "32%", left: "-15%" }, tilt: 6, size: 240 },
+    { src: lily, style: { top: "26%", right: "-15%" }, tilt: -18, size: 230 },
   ];
 
   const gateActive = stage === "gate" || stage === "part";
@@ -334,7 +417,7 @@ function BouquetExperience() {
             <p className="text-ink-soft font-body text-[0.65rem] tracking-[0.42em] uppercase">
               From Zoey
             </p>
-            <p className="text-ink font-display mt-3 text-5xl leading-none font-light tracking-wide">
+            <p className="text-ink font-display mt-3 text-5xl leading-none font-light tracking-wide sm:text-6xl">
               For Jon
             </p>
             <div className="bg-hairline my-5 h-px w-14" />
@@ -410,11 +493,11 @@ function BouquetExperience() {
         </div>
       )}
 
-      {/* ---------- Acts I & II — the flower gate ---------- */}
+      {/* ---------- Acts I & II — the sliding flower gate ---------- */}
       {gateActive && (
         <>
-          <GatePanel side="left" closed={stage === "gate"} />
-          <GatePanel side="right" closed={stage === "gate"} />
+          <GatePanel side="left" closed={gateClosed} />
+          <GatePanel side="right" closed={gateClosed} />
           <div className="bg-veil pointer-events-none absolute inset-0 z-[5]" />
         </>
       )}
@@ -424,68 +507,179 @@ function BouquetExperience() {
 
       {/* ---------- Act V — the gallery ---------- */}
       {stage === "gallery" && (
-        <div className="absolute inset-0 z-30 overflow-y-auto px-6 py-10">
-          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <p
-              className="animate-gallery-in text-blush-deep font-body text-[0.6rem] tracking-[0.4em] uppercase"
-              style={cssVars({ "--in-delay": "0s" })}
-            >
-              Us, in watercolour
-            </p>
+        <div
+          className="absolute inset-0 z-30 overflow-y-auto px-5 py-10 sm:px-8 sm:py-14"
+          onClick={dropPetals}
+        >
+          <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
             <h2
-              className="animate-gallery-in text-ink font-display mt-4 text-4xl leading-tight font-light sm:text-5xl"
-              style={cssVars({ "--in-delay": "0.15s" })}
+              className="animate-gallery-in text-ink font-display text-[2rem] leading-[1.1] font-light sm:text-5xl lg:text-6xl"
+              style={cssVars({ "--in-delay": "0.05s" })}
             >
               Every petal that fell
               <span className="block italic">was a thing I love about you.</span>
             </h2>
+            <p
+              className="animate-gallery-in text-ink-soft font-body mt-4 text-[0.68rem] tracking-[0.3em] uppercase"
+              style={cssVars({ "--in-delay": "0.2s" })}
+            >
+              tap anywhere — the petals keep falling
+            </p>
 
-            <div className="mt-10 grid w-full gap-6 sm:grid-cols-3">
+            <div className="mt-9 grid w-full grid-cols-2 gap-4 sm:mt-12 sm:grid-cols-3 sm:gap-6">
               {GALLERY.map((g, i) => (
                 <figure
                   key={i}
-                  className="animate-gallery-in bg-paper/80 ring-hairline/60 shadow-soft rounded-[1.6rem] p-3 ring-1 backdrop-blur-sm"
-                  style={cssVars({ "--in-delay": `${0.35 + i * 0.18}s` })}
+                  className="animate-gallery-in bg-paper/80 ring-hairline/60 shadow-soft group hover:shadow-lift rounded-[1.4rem] p-2.5 ring-1 backdrop-blur-sm transition-all duration-500 hover:-translate-y-1.5 sm:rounded-[1.6rem] sm:p-3"
+                  style={cssVars({ "--in-delay": `${0.3 + i * 0.12}s` })}
                 >
-                  <img
-                    src={g.src}
-                    alt={g.alt}
-                    loading="lazy"
-                    width={1024}
-                    height={1280}
-                    className="h-56 w-full rounded-[1.2rem] object-cover sm:h-64"
-                  />
-                  <figcaption className="text-ink-soft font-display mt-3 text-lg italic">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightbox(i);
+                    }}
+                    className="focus-visible:ring-blush-deep/50 block w-full cursor-pointer overflow-hidden rounded-[1.1rem] focus-visible:ring-2 focus-visible:outline-none"
+                    aria-label={`Open ${g.caption}`}
+                  >
+                    <img
+                      src={g.src}
+                      alt={g.alt}
+                      loading="lazy"
+                      width={1024}
+                      height={1280}
+                      className="h-40 w-full object-cover transition-transform duration-[1200ms] group-hover:scale-[1.06] sm:h-60 lg:h-72"
+                    />
+                  </button>
+                  <figcaption className="text-ink-soft font-display mt-2.5 text-base italic sm:text-lg">
                     {g.caption}
                   </figcaption>
                 </figure>
               ))}
             </div>
 
-            <p
-              className="animate-gallery-in text-ink-soft font-body mx-auto mt-10 max-w-xl text-[0.95rem] leading-relaxed"
-              style={cssVars({ "--in-delay": "0.95s" })}
+            {/* ---------- The letter ---------- */}
+            <article
+              className="animate-gallery-in bg-paper/85 ring-hairline/60 shadow-soft relative mt-12 w-full max-w-2xl rounded-[1.8rem] px-6 py-9 text-left ring-1 backdrop-blur-sm sm:mt-16 sm:px-12 sm:py-14"
+              style={cssVars({ "--in-delay": "1.05s" })}
             >
-              A special message for you, Jon. Some words are easier to say in petals — so consider
-              this a whole garden of them: a gate that only opens for you, a gift I've been keeping,
-              and a sky that rains flowers whenever you're near.
-            </p>
-            <p
-              className="animate-gallery-in text-ink font-display mt-6 text-2xl italic"
-              style={cssVars({ "--in-delay": "1.1s" })}
-            >
-              from Zoey, with love
-            </p>
+              <p className="text-blush-deep font-body text-center text-[0.6rem] tracking-[0.4em] uppercase">
+                a letter, in petals
+              </p>
+              <div className="bg-hairline mx-auto my-6 h-px w-16" />
+              <p className="text-ink font-display text-[1.35rem] leading-[1.75] font-light sm:text-[1.6rem]">
+                <span className="text-rose-ink float-left mt-1 mr-3 text-[3.4rem] leading-[0.8] font-light">
+                  J
+                </span>
+                on — some words are easier to say in flowers, so I planted a whole garden of them
+                here: a gate that only opens for you, a gift I have been quietly keeping, and a sky
+                that rains petals whenever you are near.
+              </p>
+              <p className="text-ink-soft font-body mt-6 text-[0.95rem] leading-[1.9]">
+                Thank you for the ordinary days — the slow mornings, the sudden rain, the kitchen
+                dancing. I would choose every one of them again, in every colour, in every season.
+              </p>
+              <div className="mt-8 flex items-center gap-4">
+                <div className="bg-hairline h-px flex-1" />
+                <p className="text-ink font-display text-2xl italic sm:text-3xl">
+                  from Zoey, with love
+                </p>
+              </div>
+            </article>
 
             <button
               type="button"
-              onClick={reset}
-              className="animate-gallery-in border-blush-deep/50 text-rose-ink hover:bg-blush/50 focus-visible:ring-blush-deep/50 font-body mt-8 mb-4 rounded-full border px-8 py-3 text-[0.7rem] tracking-[0.28em] uppercase transition-all duration-500 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
-              style={cssVars({ "--in-delay": "1.25s" })}
+              onClick={(e) => {
+                e.stopPropagation();
+                reset();
+              }}
+              className="animate-gallery-in border-blush-deep/50 text-rose-ink hover:bg-blush/50 focus-visible:ring-blush-deep/50 font-body mt-10 mb-4 rounded-full border px-8 py-3 text-[0.7rem] tracking-[0.28em] uppercase transition-all duration-500 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
+              style={cssVars({ "--in-delay": "1.2s" })}
             >
               Again
             </button>
           </div>
+
+          {/* petals released on tap */}
+          <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+            {sprinkles.map((p) => (
+              <img
+                key={p.id}
+                src={p.src}
+                alt=""
+                aria-hidden="true"
+                width={816}
+                height={816}
+                className="animate-petal-fall absolute h-24 w-24 max-w-none object-contain"
+                style={cssVars({
+                  left: `${p.x - 48}px`,
+                  top: `${p.y - 48}px`,
+                  "--tx": "0px",
+                  "--ty": "0px",
+                  "--sc": 0.8,
+                  "--rot": "0deg",
+                  "--sway": `${p.dx}px`,
+                  "--spin": `${p.rot}deg`,
+                })}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Lightbox ---------- */}
+      {lightbox !== null && (
+        <div
+          className="bg-ink/55 fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightbox(null)}
+        >
+          <figure
+            className="bg-paper shadow-lift animate-gallery-in relative w-full max-w-lg rounded-[1.6rem] p-3 sm:p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={GALLERY[lightbox].src}
+              alt={GALLERY[lightbox].alt}
+              width={1024}
+              height={1280}
+              className="max-h-[62dvh] w-full rounded-[1.2rem] object-cover"
+            />
+            <figcaption className="px-2 pt-4 pb-2 text-center">
+              <p className="text-ink font-display text-2xl italic">{GALLERY[lightbox].caption}</p>
+              <p className="text-ink-soft font-body mt-2 text-sm leading-relaxed">
+                {GALLERY[lightbox].note}
+              </p>
+            </figcaption>
+            <div className="flex items-center justify-between px-2 pb-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setLightbox((v) => ((v ?? 0) - 1 + GALLERY.length) % GALLERY.length)
+                }
+                className="text-ink-soft hover:text-rose-ink font-display px-3 py-2 text-lg transition-colors"
+                aria-label="Previous photo"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                className="text-ink-soft hover:text-rose-ink font-body text-[0.65rem] tracking-[0.3em] uppercase transition-colors"
+              >
+                close
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightbox((v) => ((v ?? 0) + 1) % GALLERY.length)}
+                className="text-ink-soft hover:text-rose-ink font-display px-3 py-2 text-lg transition-colors"
+                aria-label="Next photo"
+              >
+                →
+              </button>
+            </div>
+          </figure>
         </div>
       )}
     </main>
