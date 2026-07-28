@@ -296,7 +296,93 @@
   animation: glow-pulse 5s ease-in-out infinite;
 }
 
+/* ---------- Flower gate: two halves sliding in from the sides ---------- */
+@utility gate-panel {
+  transition: transform 1.9s var(--ease-silk);
+  will-change: transform;
+}
+
+/* ---------- Petal burst & rain ---------- */
+@keyframes petal-throw {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.15) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(var(--sc, 1))
+      rotate(var(--rot, 0deg));
+    opacity: 1;
+  }
+}
+
+@utility animate-petal-throw {
+  animation: petal-throw 1.5s cubic-bezier(0.18, 0.85, 0.28, 1) both;
+  animation-delay: var(--throw-delay, 0s);
+}
+
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(var(--sc, 1))
+      rotate(var(--rot, 0deg));
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(var(--tx, 0px) + var(--sway, 0px)), 118vh, 0)
+      scale(var(--sc, 1)) rotate(calc(var(--rot, 0deg) + var(--spin, 80deg)));
+    opacity: 0;
+  }
+}
+
+@utility animate-petal-fall {
+  animation: petal-fall 2.9s cubic-bezier(0.4, 0, 0.5, 1) both;
+  animation-delay: var(--fall-delay, 0s);
+}
+
+@keyframes gift-open {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.08) rotate(-2deg);
+  }
+  60% {
+    transform: scale(1.14) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.5) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+@utility animate-gift-open {
+  animation: gift-open 1.5s var(--ease-silk) both;
+}
+
+@keyframes gallery-in {
+  0% {
+    opacity: 0;
+    transform: translateY(46px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@utility animate-gallery-in {
+  animation: gallery-in 1.3s cubic-bezier(0.22, 0.9, 0.24, 1) both;
+  animation-delay: var(--in-delay, 0s);
+}
+
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
